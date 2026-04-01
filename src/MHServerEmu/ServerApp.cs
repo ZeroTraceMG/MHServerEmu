@@ -23,7 +23,6 @@ using MHServerEmu.WebFrontend;
 
 namespace MHServerEmu
 {
-#if OS_WINDOWS
     // Default precision for thread sleep timing on Windows is 1000/64=15.625 ms.
     // This is not precise enough for our needs, so we request higher resolution timing.
     // According to MS docs, this should be per-process as of Windows 10 2004.
@@ -38,7 +37,6 @@ namespace MHServerEmu
         [DllImport("winmm.dll", EntryPoint = "timeEndPeriod")]
         public static extern int TimeEndPeriod(int uPeriod);
     }
-#endif
 
     public class ServerApp
     {
@@ -72,9 +70,8 @@ namespace MHServerEmu
                 throw new InvalidOperationException();
             _state = State.Running;
 
-#if OS_WINDOWS
-            WinMM.TimeBeginPeriod(1);
-#endif
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                WinMM.TimeBeginPeriod(1);
 
             StartupTime = DateTime.Now;
             AppDomain.CurrentDomain.UnhandledException += UnhandledExceptionHandler;
@@ -133,10 +130,11 @@ namespace MHServerEmu
                 CommandManager.Instance.TryParse(input);
             }
 
-#if OS_WINDOWS
-            // Technically this isn't really needed, but MS docs say we should call it.
-            WinMM.TimeEndPeriod(1);
-#endif
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                // Technically this isn't really needed, but MS docs say we should call it.
+                WinMM.TimeEndPeriod(1);
+            }
         }
 
         /// <summary>

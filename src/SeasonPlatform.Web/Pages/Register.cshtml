@@ -1,0 +1,87 @@
+@page
+@model SeasonPlatform.Web.Pages.RegisterModel
+@{
+    ViewData["Title"] = "Register";
+}
+
+<div class="page-header">
+    <div class="section-label">Join the Fight</div>
+    <h1>Create Your Account</h1>
+</div>
+
+<div class="section" style="padding-top:0">
+    @if (Model.Submitted)
+    {
+        <div class="notice success" style="margin-bottom:1.5rem">
+            <strong>Registration complete.</strong>
+            <span>@Model.SuccessMessage</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="notice error" style="margin-bottom:1.5rem">
+            <strong>Registration failed.</strong>
+            <span>@Model.ErrorMessage</span>
+        </div>
+    }
+
+    <div class="form-shell">
+        <h1>Register</h1>
+        <p class="sub">Free account. Instant access to the current season and leaderboards.</p>
+        <form method="post" class="registration-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field">
+                <label asp-for="Input.Email">Email</label>
+                <input asp-for="Input.Email" placeholder="you@example.com" />
+                <span asp-validation-for="Input.Email" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Input.PlayerName">Player Name</label>
+                <input asp-for="Input.PlayerName" placeholder="YourHeroName" />
+                <span asp-validation-for="Input.PlayerName" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Input.Password">Password</label>
+                <input asp-for="Input.Password" type="password" placeholder="••••••••" />
+                <span asp-validation-for="Input.Password" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ConfirmPassword">Confirm Password</label>
+                <input asp-for="ConfirmPassword" type="password" placeholder="••••••••" />
+                <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Input.Region">Region</label>
+                <select asp-for="Input.Region">
+                    <option>EU</option>
+                    <option>NA</option>
+                </select>
+                <span asp-validation-for="Input.Region" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Input.Goal">Season Goal (optional)</label>
+                <textarea asp-for="Input.Goal" rows="3" placeholder="What do you want to achieve this season?"></textarea>
+                <span asp-validation-for="Input.Goal" class="field-error"></span>
+            </div>
+
+            <div class="checkbox-field">
+                <input asp-for="Input.AcceptRules" />
+                <span>I agree to the seasonal rules, resets and leaderboard publication.</span>
+            </div>
+            <span asp-validation-for="Input.AcceptRules" class="field-error"></span>
+
+            <button type="submit" class="btn btn-primary" style="margin-top:0.5rem">Create Account →</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

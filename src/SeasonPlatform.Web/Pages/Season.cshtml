@@ -1,0 +1,141 @@
+@page
+@model SeasonPlatform.Web.Pages.SeasonModel
+@{
+    ViewData["Title"] = "Season Overview";
+}
+
+<section class="page-header">
+    <p class="eyebrow">Heroes Reassembled Season</p>
+    <h1>@Model.Season.Name</h1>
+    <p class="lede">@Model.Season.Summary</p>
+</section>
+
+<section class="season-grid">
+    <article class="feature-card">
+        <h2>Window</h2>
+        <p>@Model.Season.StartsAtUtc.ToString("dd MMM yyyy") to @Model.Season.EndsAtUtc.ToString("dd MMM yyyy")</p>
+    </article>
+    <article class="feature-card">
+        <h2>Status</h2>
+        <p>@Model.Season.Status</p>
+    </article>
+    <article class="feature-card">
+        <h2>Duration</h2>
+        <p>@Model.Season.DurationDays days</p>
+    </article>
+    <article class="feature-card">
+        <h2>Scoring Pillars</h2>
+        <p>Boss clears, featured content, prestige progress en seasonal objectives.</p>
+    </article>
+</section>
+
+<section class="season-grid">
+    <article class="stat-card accent">
+        <span class="stat-label">Realm Profiles</span>
+        <strong>@Model.Season.RealmOverview.TotalRealmProfiles</strong>
+        <span class="stat-meta">Totaal bekende realmprofielen</span>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">Eternal</span>
+        <strong>@Model.Season.RealmOverview.EternalRealmProfiles</strong>
+        <span class="stat-meta">Gedeeld account, eternal progressie apart</span>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">Seasonal</span>
+        <strong>@Model.Season.RealmOverview.SeasonalRealmProfiles</strong>
+        <span class="stat-meta">Seasonal profielen voor @Model.Season.RealmOverview.CurrentSeasonId</span>
+    </article>
+</section>
+
+<section class="season-grid">
+    <article class="feature-card">
+        <h2>Actieve Ladder</h2>
+        <p><strong>@Model.Leaderboard.Title</strong></p>
+        <p>@Model.Leaderboard.SourceStatus</p>
+    </article>
+    <article class="feature-card">
+        <h2>Top Score</h2>
+        <p><strong>@((Model.Leaderboard.TopScore ?? 0).ToString("N0"))</strong></p>
+        <p>@Model.Leaderboard.TotalEntries entries zichtbaar op de publieke pagina.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Test Flow</h2>
+        <p>Start lokaal via <strong>StartEverythingInteractive.bat</strong>, bekijk daarna <strong>/Leaderboards</strong> en test vervolgens een registratie op <strong>/Register</strong>.</p>
+    </article>
+</section>
+
+<section class="section-grid">
+    <article class="feature-card">
+        <h2>Login Routing</h2>
+        <p>Bij een actieve season kiest de server standaard de seasonal realmcontainer voor een login.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Veilige fallback</h2>
+        <p>Bestaat er geen actieve season, dan blijft de flow automatisch op eternal zodat de huidige live setup niet breekt.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Wat hierna komt</h2>
+        <p>De volgende stap is expliciete character- en realmkeuze, in plaats van alleen automatische login-routing.</p>
+    </article>
+</section>
+
+<section class="section-grid">
+    <article class="feature-card">
+        <h2>Realm Split Plan</h2>
+        <p>Eén login blijft gedeeld, maar progressie, inventory en ladders worden per realmprofiel gescheiden in <strong>Eternal</strong> en <strong>Seasonal</strong>.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Waarom dit telt</h2>
+        <p>Hiermee voorkom je dat bestaande standard progressie een nieuw seizoen vervuilt en blijft de season ladder echt fresh.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Volgende bouwstap</h2>
+        <p>Na deze metadata-laag volgt realm-aware player load/save, zodat seasonal en eternal data ook echt fysiek apart gaan leven.</p>
+    </article>
+</section>
+
+<section class="table-shell">
+    <table class="leaderboard-table">
+        <thead>
+            <tr>
+                <th>Player</th>
+                <th>Realm</th>
+                <th>Season</th>
+                <th>Display</th>
+                <th>Player DbGuid</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var profile in Model.Season.RealmPreview)
+        {
+            <tr>
+                <td>@profile.PlayerName</td>
+                <td>@profile.RealmType</td>
+                <td>@(profile.SeasonId ?? "Eternal")</td>
+                <td>@profile.DisplayName</td>
+                <td>@(profile.PlayerDbGuidHex ?? "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>
+
+<section class="section-grid">
+    <article class="feature-card">
+        <h2>Plan Fase 1</h2>
+        <p>Season definitions, realm profiles en publieke season uitlezing vanuit de echte runtime-database.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Plan Fase 2</h2>
+        <p>Realm-aware player load/save, zodat een account meerdere progression contexts kan dragen zonder dat data lekt.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Plan Fase 3</h2>
+        <p>Character routing, seasonal creation flow, season ladders per realm en uiteindelijk season end merge naar eternal.</p>
+    </article>
+</section>
+
+<section class="hero-actions">
+    <a class="button button-primary" asp-page="/Register">Schrijf In Voor Dit Seizoen</a>
+    <a class="button button-secondary" asp-page="/Leaderboards">Bekijk Ladder</a>
+</section>

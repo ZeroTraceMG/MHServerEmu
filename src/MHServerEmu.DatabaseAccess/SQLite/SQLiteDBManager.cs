@@ -13,7 +13,7 @@ namespace MHServerEmu.DatabaseAccess.SQLite
     /// </summary>
     public class SQLiteDBManager : IDBManager
     {
-        private const int CurrentSchemaVersion = 6;         // Increment this when making changes to the database schema
+        private const int CurrentSchemaVersion = 7;         // Increment this when making changes to the database schema
         private const int MinimumSchemaVersion = 6;         // Used to ignore legacy 0.x database files.
         private const int NumTestAccounts = 5;              // Number of test accounts to create for new database files
         private const int NumPlayerDataWriteAttempts = 3;   // Number of write attempts to do when saving player data
@@ -134,6 +134,7 @@ namespace MHServerEmu.DatabaseAccess.SQLite
                 {
                     connection.Execute(@"INSERT INTO Account (Id, Email, PlayerName, PasswordHash, Salt, UserLevel, Flags)
                         VALUES (@Id, @Email, @PlayerName, @PasswordHash, @Salt, @UserLevel, @Flags)", account);
+                    InsertDefaultEternalRealmProfile(connection, account);
                     return true;
                 }
                 catch (Exception e)
@@ -173,11 +174,26 @@ namespace MHServerEmu.DatabaseAccess.SQLite
             // Load fresh data
             using SQLiteConnection connection = GetConnection();
 
-            account.Player = connection.QueryFirstOrDefault<DBPlayer>("SELECT * FROM Player WHERE DbGuid = @DbGuid", new { DbGuid = account.Id });
+            DBRealmProfile realmProfile = ResolveActiveRealmProfile(connection, account);
+            long playerDbGuid = realmProfile.PlayerDbGuid ?? account.Id;
+
+            account.Player = connection.QueryFirstOrDefault<DBPlayer>("SELECT * FROM Player WHERE DbGuid = @DbGuid", new { DbGuid = playerDbGuid });
             if (account.Player == null)
             {
-                account.Player = new(account.Id);
+                account.Player = new(playerDbGuid)
+                {
+                    RealmProfileId = realmProfile.RealmProfileId
+                };
+                if (realmProfile.PlayerDbGuid != playerDbGuid || realmProfile.PlayerDbGuid == null)
+                {
+                    realmProfile.PlayerDbGuid = playerDbGuid;
+                    UpdateRealmProfile(connection, realmProfile);
+                }
                 Logger.Info($"Initialized player data for account 0x{account.Id:X}");
+            }
+            else
+            {
+                account.Player.RealmProfileId = realmProfile.RealmProfileId;
             }
 
             // Load inventory entities
@@ -186,9 +202,9 @@ namespace MHServerEmu.DatabaseAccess.SQLite
             SQLiteEntityTable itemTable = SQLiteEntityTable.GetTable(DBEntityCategory.Item);
             SQLiteEntityTable controlledEntityTable = SQLiteEntityTable.GetTable(DBEntityCategory.ControlledEntity);
 
-            avatarTable.LoadEntities(connection, account.Id, account.Avatars);
-            teamUpTable.LoadEntities(connection, account.Id, account.TeamUps);
-            itemTable.LoadEntities(connection, account.Id, account.Items);
+            avatarTable.LoadEntities(connection, playerDbGuid, account.Avatars);
+            teamUpTable.LoadEntities(connection, playerDbGuid, account.TeamUps);
+            itemTable.LoadEntities(connection, playerDbGuid, account.Items);
 
             foreach (DBEntity avatar in account.Avatars)
             {
@@ -215,6 +231,130 @@ namespace MHServerEmu.DatabaseAccess.SQLite
             }
 
             return Logger.WarnReturn(false, $"SavePlayerData(): Failed to write player data for account [{account}]");
+        }
+
+        public bool GetRealmProfiles(long accountId, List<DBRealmProfile> realmProfiles)
+        {
+            try
+            {
+                using SQLiteConnection connection = GetConnection();
+                realmProfiles.AddRange(connection.Query<DBRealmProfile>(
+                    "SELECT * FROM RealmProfile WHERE AccountId = @AccountId ORDER BY RealmType, SeasonId",
+                    new { AccountId = accountId }));
+                return realmProfiles.Count > 0;
+            }
+            catch (Exception e)
+            {
+                Logger.ErrorException(e, nameof(GetRealmProfiles));
+                return false;
+            }
+        }
+
+        public bool TryGetRealmProfile(long accountId, RealmType realmType, string seasonId, out DBRealmProfile realmProfile)
+        {
+            try
+            {
+                using SQLiteConnection connection = GetConnection();
+                realmProfile = connection.QueryFirstOrDefault<DBRealmProfile>(
+                    @"SELECT * FROM RealmProfile
+                      WHERE AccountId = @AccountId
+                        AND RealmType = @RealmType
+                        AND ((@SeasonId IS NULL AND SeasonId IS NULL) OR SeasonId = @SeasonId)
+                      LIMIT 1",
+                    new
+                    {
+                        AccountId = accountId,
+                        RealmType = (int)realmType,
+                        SeasonId = seasonId
+                    });
+                return realmProfile != null;
+            }
+            catch (Exception e)
+            {
+                realmProfile = null;
+                Logger.ErrorException(e, nameof(TryGetRealmProfile));
+                return false;
+            }
+        }
+
+        public bool InsertRealmProfile(DBRealmProfile realmProfile)
+        {
+            try
+            {
+                using SQLiteConnection connection = GetConnection();
+                connection.Execute(@"
+INSERT INTO RealmProfile (AccountId, RealmType, SeasonId, DisplayName, PlayerDbGuid, CreatedAtUtc, LastPlayedAtUtc, MigrationState)
+VALUES (@AccountId, @RealmType, @SeasonId, @DisplayName, @PlayerDbGuid, @CreatedAtUtc, @LastPlayedAtUtc, @MigrationState)", realmProfile);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.ErrorException(e, nameof(InsertRealmProfile));
+                return false;
+            }
+        }
+
+        public bool UpdateRealmProfile(DBRealmProfile realmProfile)
+        {
+            try
+            {
+                using SQLiteConnection connection = GetConnection();
+                connection.Execute(@"
+UPDATE RealmProfile
+SET AccountId=@AccountId, RealmType=@RealmType, SeasonId=@SeasonId, DisplayName=@DisplayName,
+    PlayerDbGuid=@PlayerDbGuid, CreatedAtUtc=@CreatedAtUtc, LastPlayedAtUtc=@LastPlayedAtUtc, MigrationState=@MigrationState
+WHERE RealmProfileId=@RealmProfileId", realmProfile);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.ErrorException(e, nameof(UpdateRealmProfile));
+                return false;
+            }
+        }
+
+        public bool GetSeasonDefinitions(List<DBSeasonDefinition> seasonDefinitions)
+        {
+            try
+            {
+                using SQLiteConnection connection = GetConnection();
+                seasonDefinitions.AddRange(connection.Query<DBSeasonDefinition>(
+                    "SELECT * FROM SeasonDefinition ORDER BY StartsAtUtc DESC, SeasonId DESC"));
+                return seasonDefinitions.Count > 0;
+            }
+            catch (Exception e)
+            {
+                Logger.ErrorException(e, nameof(GetSeasonDefinitions));
+                return false;
+            }
+        }
+
+        public bool SaveSeasonDefinition(DBSeasonDefinition seasonDefinition)
+        {
+            try
+            {
+                seasonDefinition.UpdatedAtUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (seasonDefinition.CreatedAtUtc == 0)
+                    seasonDefinition.CreatedAtUtc = seasonDefinition.UpdatedAtUtc;
+
+                using SQLiteConnection connection = GetConnection();
+                connection.Execute(@"
+INSERT INTO SeasonDefinition (SeasonId, Name, Status, Summary, StartsAtUtc, EndsAtUtc, CreatedAtUtc, UpdatedAtUtc)
+VALUES (@SeasonId, @Name, @Status, @Summary, @StartsAtUtc, @EndsAtUtc, @CreatedAtUtc, @UpdatedAtUtc)
+ON CONFLICT(SeasonId) DO UPDATE SET
+    Name=excluded.Name,
+    Status=excluded.Status,
+    Summary=excluded.Summary,
+    StartsAtUtc=excluded.StartsAtUtc,
+    EndsAtUtc=excluded.EndsAtUtc,
+    UpdatedAtUtc=excluded.UpdatedAtUtc", seasonDefinition);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.ErrorException(e, nameof(SaveSeasonDefinition));
+                return false;
+            }
         }
 
         public bool LoadGuilds(List<DBGuild> outGuilds)
@@ -468,11 +608,23 @@ namespace MHServerEmu.DatabaseAccess.SQLite
 
                 try
                 {
-                    // Update player entity
+            // Update player entity
                     if (account.Player != null)
                     {
-                        connection.Execute(@"INSERT OR IGNORE INTO Player (DbGuid) VALUES (@DbGuid)", account.Player, transaction);
-                        connection.Execute(@"UPDATE Player SET ArchiveData=@ArchiveData, StartTarget=@StartTarget, AOIVolume=@AOIVolume,
+                        DBRealmProfile realmProfile = ResolveActiveRealmProfile(connection, account);
+                        long playerDbGuid = account.Player.DbGuid != 0 ? account.Player.DbGuid : account.Id;
+
+                        if (realmProfile.PlayerDbGuid != playerDbGuid)
+                        {
+                            realmProfile.PlayerDbGuid = playerDbGuid;
+                            UpdateRealmProfile(connection, realmProfile);
+                        }
+
+                        account.Player.DbGuid = playerDbGuid;
+                        account.Player.RealmProfileId = realmProfile.RealmProfileId;
+
+                        connection.Execute(@"INSERT OR IGNORE INTO Player (DbGuid, RealmProfileId) VALUES (@DbGuid, @RealmProfileId)", account.Player, transaction);
+                        connection.Execute(@"UPDATE Player SET RealmProfileId=@RealmProfileId, ArchiveData=@ArchiveData, StartTarget=@StartTarget, AOIVolume=@AOIVolume,
                                             GazillioniteBalance=@GazillioniteBalance, LastLogoutTime=@LastLogoutTime WHERE DbGuid = @DbGuid",
                                             account.Player, transaction);
                     }
@@ -487,9 +639,11 @@ namespace MHServerEmu.DatabaseAccess.SQLite
                     SQLiteEntityTable itemTable = SQLiteEntityTable.GetTable(DBEntityCategory.Item);
                     SQLiteEntityTable controlledEntityTable = SQLiteEntityTable.GetTable(DBEntityCategory.ControlledEntity);
 
-                    avatarTable.UpdateEntities(connection, transaction, account.Id, account.Avatars);
-                    teamUpTable.UpdateEntities(connection, transaction, account.Id, account.TeamUps);
-                    itemTable.UpdateEntities(connection, transaction, account.Id, account.Items);
+                    long playerContainerDbGuid = account.Player?.DbGuid ?? account.Id;
+
+                    avatarTable.UpdateEntities(connection, transaction, playerContainerDbGuid, account.Avatars);
+                    teamUpTable.UpdateEntities(connection, transaction, playerContainerDbGuid, account.TeamUps);
+                    itemTable.UpdateEntities(connection, transaction, playerContainerDbGuid, account.Items);
 
                     foreach (DBEntity avatar in account.Avatars)
                     {
@@ -521,6 +675,87 @@ namespace MHServerEmu.DatabaseAccess.SQLite
 
                 return true;
             }
+        }
+
+        private static void InsertDefaultEternalRealmProfile(SQLiteConnection connection, DBAccount account)
+        {
+            if (TryGetRealmProfile(connection, account.Id, RealmType.Eternal, null, out _))
+                return;
+
+            connection.Execute(@"
+INSERT OR IGNORE INTO RealmProfile (AccountId, RealmType, SeasonId, DisplayName, PlayerDbGuid, CreatedAtUtc, LastPlayedAtUtc, MigrationState)
+VALUES (@AccountId, @RealmType, @SeasonId, @DisplayName, @PlayerDbGuid, @CreatedAtUtc, @LastPlayedAtUtc, @MigrationState)",
+                new DBRealmProfile(account.Id, RealmType.Eternal, null, "Eternal", account.Id));
+        }
+
+        private static DBRealmProfile GetOrCreateEternalRealmProfile(SQLiteConnection connection, DBAccount account)
+        {
+            if (TryGetRealmProfile(connection, account.Id, RealmType.Eternal, null, out DBRealmProfile realmProfile))
+                return realmProfile;
+
+            InsertDefaultEternalRealmProfile(connection, account);
+            TryGetRealmProfile(connection, account.Id, RealmType.Eternal, null, out realmProfile);
+            return realmProfile;
+        }
+
+        private static DBRealmProfile ResolveActiveRealmProfile(SQLiteConnection connection, DBAccount account)
+        {
+            if (account.ActiveRealmProfileId.HasValue)
+            {
+                DBRealmProfile activeRealmProfile = connection.QueryFirstOrDefault<DBRealmProfile>(
+                    "SELECT * FROM RealmProfile WHERE RealmProfileId = @RealmProfileId LIMIT 1",
+                    new { RealmProfileId = account.ActiveRealmProfileId.Value });
+
+                if (activeRealmProfile != null)
+                {
+                    account.ActiveRealmType = activeRealmProfile.RealmType;
+                    account.ActiveSeasonId = activeRealmProfile.SeasonId;
+                    return activeRealmProfile;
+                }
+            }
+
+            if (account.ActiveRealmType == RealmType.Seasonal && string.IsNullOrWhiteSpace(account.ActiveSeasonId) == false)
+            {
+                if (TryGetRealmProfile(connection, account.Id, RealmType.Seasonal, account.ActiveSeasonId, out DBRealmProfile seasonalRealmProfile))
+                {
+                    account.ActiveRealmProfileId = seasonalRealmProfile.RealmProfileId;
+                    return seasonalRealmProfile;
+                }
+            }
+
+            DBRealmProfile eternalRealmProfile = GetOrCreateEternalRealmProfile(connection, account);
+            account.ActiveRealmProfileId = eternalRealmProfile?.RealmProfileId;
+            account.ActiveRealmType = RealmType.Eternal;
+            account.ActiveSeasonId = null;
+            return eternalRealmProfile;
+        }
+
+        private static bool TryGetRealmProfile(SQLiteConnection connection, long accountId, RealmType realmType, string seasonId, out DBRealmProfile realmProfile)
+        {
+            realmProfile = connection.QueryFirstOrDefault<DBRealmProfile>(
+                @"SELECT * FROM RealmProfile
+                  WHERE AccountId = @AccountId
+                    AND RealmType = @RealmType
+                    AND ((@SeasonId IS NULL AND SeasonId IS NULL) OR SeasonId = @SeasonId)
+                  ORDER BY RealmProfileId
+                  LIMIT 1",
+                new
+                {
+                    AccountId = accountId,
+                    RealmType = (int)realmType,
+                    SeasonId = seasonId
+                });
+
+            return realmProfile != null;
+        }
+
+        private static void UpdateRealmProfile(SQLiteConnection connection, DBRealmProfile realmProfile)
+        {
+            connection.Execute(@"
+UPDATE RealmProfile
+SET AccountId=@AccountId, RealmType=@RealmType, SeasonId=@SeasonId, DisplayName=@DisplayName,
+    PlayerDbGuid=@PlayerDbGuid, CreatedAtUtc=@CreatedAtUtc, LastPlayedAtUtc=@LastPlayedAtUtc, MigrationState=@MigrationState
+WHERE RealmProfileId=@RealmProfileId", realmProfile);
         }
 
         /// <summary>

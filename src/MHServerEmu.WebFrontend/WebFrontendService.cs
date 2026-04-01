@@ -130,6 +130,7 @@ namespace MHServerEmu.WebFrontend
             _webService.RegisterHandler("/ServerStatus", new ServerStatusWebHandler());
             _webService.RegisterHandler("/RegionReport", new RegionReportWebHandler());
             _webService.RegisterHandler("/Metrics/Performance", new MetricsPerformanceWebHandler());
+            _webService.RegisterHandler("/ConfigEditor", new ConfigEditorWebHandler());
         }
 
         private void InitializeWebDashboard(string dashboardDirectoryName, string localPath)

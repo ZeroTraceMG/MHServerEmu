@@ -16,6 +16,8 @@ namespace MHServerEmu.DatabaseAccess.Json
 
         private string _accountFilePath;
         private DBAccount _account;
+        private DBRealmProfile _defaultRealmProfile;
+        private readonly List<DBSeasonDefinition> _seasonDefinitions = new();
         private JsonSerializerOptions _jsonOptions;
 
         private int _maxBackupNumber;
@@ -57,6 +59,8 @@ namespace MHServerEmu.DatabaseAccess.Json
                 _account.PlayerName = config.PlayerName;
                 Logger.Info($"Loaded default account {_account}");
             }
+
+            _defaultRealmProfile = new(_account.Id, RealmType.Eternal, null, "Eternal", _account.Id);
 
             _maxBackupNumber = config.MaxBackupNumber;
             _backupTimer = new(TimeSpan.FromMinutes(config.BackupIntervalMinutes));
@@ -121,6 +125,63 @@ namespace MHServerEmu.DatabaseAccess.Json
 
             TryCreateBackup();
 
+            return true;
+        }
+
+        public bool GetRealmProfiles(long accountId, List<DBRealmProfile> realmProfiles)
+        {
+            if (accountId != _account.Id)
+                return false;
+
+            realmProfiles.Add(_defaultRealmProfile);
+            return true;
+        }
+
+        public bool TryGetRealmProfile(long accountId, RealmType realmType, string seasonId, out DBRealmProfile realmProfile)
+        {
+            if (accountId == _account.Id && realmType == RealmType.Eternal && string.IsNullOrWhiteSpace(seasonId))
+            {
+                realmProfile = _defaultRealmProfile;
+                return true;
+            }
+
+            realmProfile = null;
+            return false;
+        }
+
+        public bool InsertRealmProfile(DBRealmProfile realmProfile)
+        {
+            return Logger.WarnReturn(false, "InsertRealmProfile(): Operation not supported by JSON backend");
+        }
+
+        public bool UpdateRealmProfile(DBRealmProfile realmProfile)
+        {
+            if (realmProfile?.AccountId == _account.Id && realmProfile.RealmType == RealmType.Eternal)
+            {
+                _defaultRealmProfile = realmProfile;
+                return true;
+            }
+
+            return Logger.WarnReturn(false, "UpdateRealmProfile(): Operation not supported by JSON backend");
+        }
+
+        public bool GetSeasonDefinitions(List<DBSeasonDefinition> seasonDefinitions)
+        {
+            seasonDefinitions.AddRange(_seasonDefinitions);
+            return seasonDefinitions.Count > 0;
+        }
+
+        public bool SaveSeasonDefinition(DBSeasonDefinition seasonDefinition)
+        {
+            DBSeasonDefinition existingDefinition = _seasonDefinitions.FirstOrDefault(season => season.SeasonId == seasonDefinition.SeasonId);
+            if (existingDefinition != null)
+                _seasonDefinitions.Remove(existingDefinition);
+
+            seasonDefinition.UpdatedAtUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (seasonDefinition.CreatedAtUtc == 0)
+                seasonDefinition.CreatedAtUtc = seasonDefinition.UpdatedAtUtc;
+
+            _seasonDefinitions.Add(seasonDefinition);
             return true;
         }
 

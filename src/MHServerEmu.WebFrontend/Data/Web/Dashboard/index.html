@@ -6,63 +6,158 @@
 	<title>MHServerEmu Dashboard</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-	<div class="content">
-		<h1>MHServerEmu Dashboard</h1>
-		<div class="tab-button-container">
+	<div class="app-shell">
+		<header class="hero-panel">
+			<div>
+				<p class="eyebrow">MHServerEmu Operations</p>
+				<h1>Control Deck</h1>
+				<p class="hero-copy">Server telemetry, account tools, and a full visual editor for <code>ConfigOverride.ini</code>.</p>
+			</div>
+			<div class="hero-status" id="hero-status">
+				<div class="status-pill">
+					<span class="status-dot"></span>
+					<span id="hero-status-text">Dashboard ready</span>
+				</div>
+				<p id="hero-status-detail">Use the tabs below to inspect or configure the server.</p>
+			</div>
+		</header>
+
+		<nav class="tab-button-container">
 			<button id="server-status-tab-button">Server Status</button>
 			<button id="metrics-tab-button">Metrics</button>
 			<button id="region-report-tab-button">Region Report</button>
 			<button id="create-account-tab-button">Create Account</button>
-		</div>
-	</div>
+			<button id="config-studio-tab-button">Config Studio</button>
+		</nav>
 
-	<div class="content tab-content" id="server-status-tab">
-		<div class="tab-controls-container">
-			<button id="server-status-button">Refresh</button>
-		</div>
-		<h2>Server Status</h2>
-		<div id="server-status-container"></div>
-	</div>
+		<section class="content tab-content" id="server-status-tab">
+			<div class="section-head">
+				<div>
+					<p class="section-kicker">Live overview</p>
+					<h2>Server Status</h2>
+				</div>
+				<button id="server-status-button">Refresh</button>
+			</div>
+			<div id="server-status-container"></div>
+		</section>
 
-	<div class="content tab-content" id="metrics-tab">
-		<div class="tab-controls-container">
-			<button id="metrics-button">Refresh</button>
-		</div>
-		<h2>Metrics</h2>
-		<div id="metrics-report-metadata"></div>
-		<h3>Memory</h3>
-		<div id="metrics-memory-container"></div>
-		<h3>Games</h3>
-		<select id="metrics-game-select">
-		</select>
-		<div id="metrics-game-container"></div>
-	</div>
+		<section class="content tab-content" id="metrics-tab">
+			<div class="section-head">
+				<div>
+					<p class="section-kicker">Performance</p>
+					<h2>Metrics</h2>
+				</div>
+				<button id="metrics-button">Refresh</button>
+			</div>
+			<div id="metrics-report-metadata"></div>
+			<div class="metrics-grid">
+				<div class="panel-card">
+					<h3>Memory</h3>
+					<div id="metrics-memory-container"></div>
+				</div>
+				<div class="panel-card">
+					<div class="inline-heading">
+						<h3>Games</h3>
+						<select id="metrics-game-select"></select>
+					</div>
+					<div id="metrics-game-container"></div>
+				</div>
+			</div>
+		</section>
 
-	<div class="content tab-content" id="region-report-tab">
-		<div class="tab-controls-container">
-			<button id="region-report-button">Refresh</button>
-		</div>
-		<h2>Region Report</h2>
-		<div id="region-report-container"></div>
-	</div>
+		<section class="content tab-content" id="region-report-tab">
+			<div class="section-head">
+				<div>
+					<p class="section-kicker">World state</p>
+					<h2>Region Report</h2>
+				</div>
+				<button id="region-report-button">Refresh</button>
+			</div>
+			<div id="region-report-container"></div>
+		</section>
 
-	<div class="content tab-content" id="create-account-tab">
-		<h2>Create Account</h2>
-		<div class="account-form" id="account-form">
-			<label for="create-account-email">Email Address</label><br>
-			<input type="text" id="create-account-email" name="email" minlength="5" maxlength="320" placeholder="Email Address" required><br><br>
-			<label for="create-account-player-name">Player Name</label><br>
-			<input type="text" id="create-account-player-name" name="player-name" placeholder="Player Name" maxlength="16" required><br><br>
-			<label for="create-account-password">Password</label><br>
-			<input type="password" id="create-account-password" name="password" placeholder="Password" minlength="3" maxlength="64" required><br><br>
-			<label for="create-account-confirm-password">Confirm Password</label><br>
-			<input type="password" id="create-account-confirm-password" name="confirm-password" placeholder="Confirm Password" minlength="3" maxlength="64" required><br><br>
-			<button type="submit" id="create-account-submit-button">Submit</button>
-		</div>
+		<section class="content tab-content" id="create-account-tab">
+			<div class="section-head">
+				<div>
+					<p class="section-kicker">Identity</p>
+					<h2>Create Account</h2>
+				</div>
+			</div>
+			<div class="panel-card account-panel">
+				<div class="account-form" id="account-form">
+					<label for="create-account-email">Email Address</label>
+					<input type="text" id="create-account-email" name="email" minlength="5" maxlength="320" placeholder="pilot@local.test" required>
+
+					<label for="create-account-player-name">Player Name</label>
+					<input type="text" id="create-account-player-name" name="player-name" placeholder="Player Name" maxlength="16" required>
+
+					<label for="create-account-password">Password</label>
+					<input type="password" id="create-account-password" name="password" placeholder="Password" minlength="3" maxlength="64" required>
+
+					<label for="create-account-confirm-password">Confirm Password</label>
+					<input type="password" id="create-account-confirm-password" name="confirm-password" placeholder="Confirm Password" minlength="3" maxlength="64" required>
+
+					<button type="submit" id="create-account-submit-button">Create Account</button>
+				</div>
+				<div class="callout">
+					<h3>Validation Rules</h3>
+					<ul>
+						<li>Email must look like a real address.</li>
+						<li>Player names allow 1-16 alphanumeric characters.</li>
+						<li>Passwords allow 3-64 characters.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="content tab-content" id="config-studio-tab">
+			<div class="section-head">
+				<div>
+					<p class="section-kicker">Configuration</p>
+					<h2>Config Studio</h2>
+					<p class="section-note" id="config-editor-notice">Loading configuration metadata...</p>
+				</div>
+				<div class="config-toolbar">
+					<input type="search" id="config-search" placeholder="Search sections, keys, descriptions">
+					<button id="config-refresh-button">Reload</button>
+					<button class="accent-button" id="config-save-button">Save Overrides</button>
+				</div>
+			</div>
+
+			<div class="config-meta-grid">
+				<div class="meta-card">
+					<span class="meta-label">Override File</span>
+					<code id="config-override-path">-</code>
+				</div>
+				<div class="meta-card">
+					<span class="meta-label">Base Config</span>
+					<code id="config-base-path">-</code>
+				</div>
+				<div class="meta-card">
+					<span class="meta-label">Mode</span>
+					<span id="config-mode-text">Visual override editor</span>
+				</div>
+			</div>
+
+			<div class="config-layout">
+				<aside class="config-sidebar panel-card">
+					<div class="inline-heading">
+						<h3>Sections</h3>
+						<span class="sidebar-count" id="config-section-count">0</span>
+					</div>
+					<div id="config-sections-list" class="config-sections-list"></div>
+				</aside>
+
+				<div class="config-main">
+					<div id="config-summary" class="config-summary"></div>
+					<div id="config-sections-container"></div>
+				</div>
+			</div>
+		</section>
 	</div>
 
 	<script type="text/javascript" src="config.js"></script>

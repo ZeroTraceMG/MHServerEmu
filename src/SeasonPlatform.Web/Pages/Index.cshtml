@@ -1,0 +1,125 @@
+@page
+@model SeasonPlatform.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Heroes Reassemble";
+}
+
+<!-- ── HERO BANNER ───────────────────────────────────────── -->
+<section class="site-hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <p class="hero-eyebrow">Season @Model.Season.Name is Live</p>
+        <h1 class="hero-title">
+            Heroes
+            <span>Reassemble</span>
+        </h1>
+        <p class="hero-sub">
+            The legendary Marvel Heroes ARPG is back. Join the private server built on MHServerEmu,
+            compete in seasonal ladders and climb to the top of the leaderboards.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" asp-page="/Register">Play Now — It's Free</a>
+            <a class="btn btn-secondary" asp-page="/Leaderboards">View Leaderboards</a>
+        </div>
+
+        <div class="hero-stats-strip">
+            <div class="hero-stat">
+                <div class="hero-stat-value">@Model.Season.Name</div>
+                <div class="hero-stat-label">Current Season</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">@Model.SeasonWindow</div>
+                <div class="hero-stat-label">Season Window</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">@((Model.Leaderboard.TopScore ?? 0).ToString("N0"))</div>
+                <div class="hero-stat-label">Top Score</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">@Model.Leaderboard.TotalEntries</div>
+                <div class="hero-stat-label">Ranked Players</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── SEASON BANNER ─────────────────────────────────────── -->
+<div class="season-banner">
+    <div class="season-inner">
+        <div>
+            <div class="season-tag">Now Live</div>
+            <div class="season-name">@Model.Season.Name</div>
+            <div class="season-meta">@Model.SeasonWindow &nbsp;·&nbsp; @Model.Leaderboard.SourceStatus</div>
+        </div>
+        <a class="btn btn-primary" asp-page="/Season">Season Details →</a>
+    </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── FEATURES ──────────────────────────────────────────── -->
+<div class="section">
+    <div class="section-label">Why Play</div>
+    <div class="section-title">Built for Competitors</div>
+
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-icon">⚡</div>
+            <h2>Seasonal Resets</h2>
+            <p>Every season starts fresh. Compete on an equal footing, climb the ranks and earn your place on the eternal leaderboard.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🏆</div>
+            <h2>Live Leaderboards</h2>
+            <p>Public ladders that update in real time directly from the emulator. See exactly where you stand against every other player.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔗</div>
+            <h2>Shared Accounts</h2>
+            <p>One account, two realms. Your eternal progress is always safe while your seasonal characters compete for glory.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🛡️</div>
+            <h2>Eternal Realm</h2>
+            <p>@Model.Season.RealmOverview.EternalRealmProfiles eternal profiles already active. Your long-term progression is never wiped.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🗓️</div>
+            <h2>Seasonal Realm</h2>
+            <p>@Model.Season.RealmOverview.SeasonalRealmProfiles seasonal profiles competing in @Model.Season.RealmOverview.CurrentSeasonId. Seasonal login now routes into its own player container, so your seasonal hero library stays separate from eternal.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🚀</div>
+            <h2>Active Development</h2>
+            <p>Built on MHServerEmu 1.0. More ladders, score logic, and promotion pages are coming every season.</p>
+        </div>
+    </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── HOW TO PLAY ───────────────────────────────────────── -->
+<div class="section">
+    <div class="section-label">Get Started</div>
+    <div class="section-title">Three Steps to Play</div>
+
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-icon">01</div>
+            <h2>Create an Account</h2>
+            <p>Register on this website. Your account is instantly created in the emulator — no extra steps needed.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">02</div>
+            <h2>Download the Client</h2>
+            <p>Use the original Marvel Heroes 2017 client (v1.52). Launch it with the Bifrost launcher pointing at our server.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">03</div>
+            <h2>Join the Season</h2>
+            <p>Log in, pick your hero and start climbing. Every match counts toward the seasonal leaderboard.</p>
+        </div>
+    </div>
+</div>

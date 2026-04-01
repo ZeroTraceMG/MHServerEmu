@@ -71,6 +71,36 @@ namespace MHServerEmu.DatabaseAccess
         public bool SavePlayerData(DBAccount account);
 
         /// <summary>
+        /// Loads realm profiles for the specified account.
+        /// </summary>
+        public bool GetRealmProfiles(long accountId, List<DBRealmProfile> realmProfiles);
+
+        /// <summary>
+        /// Queries a specific realm profile for an account.
+        /// </summary>
+        public bool TryGetRealmProfile(long accountId, RealmType realmType, string seasonId, out DBRealmProfile realmProfile);
+
+        /// <summary>
+        /// Inserts a new realm profile.
+        /// </summary>
+        public bool InsertRealmProfile(DBRealmProfile realmProfile);
+
+        /// <summary>
+        /// Updates an existing realm profile.
+        /// </summary>
+        public bool UpdateRealmProfile(DBRealmProfile realmProfile);
+
+        /// <summary>
+        /// Loads season definitions from the database.
+        /// </summary>
+        public bool GetSeasonDefinitions(List<DBSeasonDefinition> seasonDefinitions);
+
+        /// <summary>
+        /// Inserts or updates a season definition.
+        /// </summary>
+        public bool SaveSeasonDefinition(DBSeasonDefinition seasonDefinition);
+
+        /// <summary>
         /// Loads <see cref="DBGuild"/> instances stored in the database and adds them to the provided <see cref="List{T}"/>.
         /// </summary>
         public bool LoadGuilds(List<DBGuild> guilds);

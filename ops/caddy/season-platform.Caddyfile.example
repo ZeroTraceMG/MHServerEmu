@@ -1,0 +1,23 @@
+{
+    email ops@example.com
+}
+
+www.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:5000
+}
+
+api.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:5000
+}
+
+play.example.com {
+    root * /opt/mhserveremu/proxy
+    file_server
+}
+
+https://play.example.com {
+    @auth path /AuthServer/*
+    reverse_proxy @auth 127.0.0.1:8080
+}

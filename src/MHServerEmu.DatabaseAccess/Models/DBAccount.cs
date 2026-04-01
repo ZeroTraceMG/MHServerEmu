@@ -60,6 +60,15 @@ namespace MHServerEmu.DatabaseAccess.Models
         [JsonIgnore]
         public MigrationData MigrationData { get; } = new();
 
+        [JsonIgnore]
+        public long? ActiveRealmProfileId { get; set; }
+
+        [JsonIgnore]
+        public RealmType ActiveRealmType { get; set; } = RealmType.Eternal;
+
+        [JsonIgnore]
+        public string ActiveSeasonId { get; set; }
+
         /// <summary>
         /// Constructs an empty <see cref="DBAccount"/> instance.
         /// </summary>

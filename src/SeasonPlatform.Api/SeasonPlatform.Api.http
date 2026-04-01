@@ -1,0 +1,6 @@
+@SeasonPlatform.Api_HostAddress = http://localhost:5151
+
+GET {{SeasonPlatform.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

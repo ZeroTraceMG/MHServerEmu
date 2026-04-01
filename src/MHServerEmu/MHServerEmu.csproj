@@ -20,7 +20,7 @@
     <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
   </PropertyGroup>
 
-  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+  <PropertyGroup Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
     <DefineConstants>OS_WINDOWS</DefineConstants>
   </PropertyGroup>
 
@@ -51,5 +51,16 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+
+  <Target Name="CopyRuntimeSpecificSQLiteInterop" AfterTargets="Publish">
+    <Copy
+      Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))"
+      SourceFiles="..\MHServerEmu.DatabaseAccess\Interop\win-x64\SQLite.Interop.dll"
+      DestinationFiles="$(PublishDir)SQLite.Interop.dll" />
+    <Copy
+      Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux'))"
+      SourceFiles="..\MHServerEmu.DatabaseAccess\Interop\linux-x64\SQLite.Interop.dll"
+      DestinationFiles="$(PublishDir)SQLite.Interop.dll" />
+  </Target>
 
 </Project>

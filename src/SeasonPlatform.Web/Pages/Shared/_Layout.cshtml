@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Heroes Reassemble</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+    <!-- ── NAVIGATION ─────────────────────────────────────── -->
+    <div class="site-nav-wrapper">
+        <div class="nav-inner">
+            <a class="brand-logo" asp-page="/Index">
+                <img src="~/images/logo.png" alt="Heroes Reassemble" />
+            </a>
+
+            <nav>
+                <ul class="site-nav">
+                    <li><a asp-page="/Index">Home</a></li>
+                    <li><a asp-page="/Season">Season</a></li>
+                    <li><a asp-page="/Leaderboards">Leaderboards</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav-actions">
+                <a class="btn btn-primary" asp-page="/Register">Play Now</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MAIN CONTENT ───────────────────────────────────── -->
+    <main>
+        @RenderBody()
+    </main>
+
+    <!-- ── FOOTER ─────────────────────────────────────────── -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <img src="~/images/logo.png" alt="Heroes Reassemble" />
+            </div>
+            <p class="footer-copy">
+                Heroes Reassemble is a fan-made private server project built on MHServerEmu.<br />
+                Not affiliated with Marvel Entertainment or Disney.
+            </p>
+            <nav class="footer-links">
+                <a asp-page="/Season">Season</a>
+                <a asp-page="/Leaderboards">Leaderboards</a>
+                <a asp-page="/Register">Register</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

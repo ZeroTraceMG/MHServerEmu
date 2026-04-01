@@ -3,6 +3,7 @@
     public class DBPlayer
     {
         public long DbGuid { get; set; }
+        public long? RealmProfileId { get; set; }
         public byte[] ArchiveData { get; set; }
         public long StartTarget { get; set; }
         public int AOIVolume { get; set; }

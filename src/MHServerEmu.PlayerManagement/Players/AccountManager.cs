@@ -86,6 +86,14 @@ namespace MHServerEmu.PlayerManagement.Players
             return IDBManager.Instance.LoadPlayerData(account);
         }
 
+        public static bool LoadPlayerDataForRealm(DBAccount account, RealmType realmType, string seasonId = null)
+        {
+            if (SeasonRealmManager.SetActiveRealm(account, realmType, seasonId) == false)
+                return false;
+
+            return IDBManager.Instance.LoadPlayerData(account);
+        }
+
         /// <summary>
         /// Creates a new <see cref="DBAccount"/> and inserts it into the database. Returns <see langword="true"/> if successful.
         /// </summary>

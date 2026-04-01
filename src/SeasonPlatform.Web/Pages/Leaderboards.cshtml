@@ -1,0 +1,141 @@
+@page
+@model SeasonPlatform.Web.Pages.LeaderboardsModel
+@{
+    ViewData["Title"] = "Leaderboards";
+}
+
+<div class="page-header">
+    <div class="section-label">Rankings</div>
+    <h1 id="leaderboard-title">@Model.Leaderboard.Title</h1>
+</div>
+
+<div class="section" style="padding-top:0">
+    <div class="cards-grid" style="margin-bottom:2rem">
+        <div class="card">
+            <div class="card-icon">👥</div>
+            <h2>Ranked Players</h2>
+            <p style="font-family:'Rajdhani',sans-serif;font-size:2rem;color:var(--white)" id="leaderboard-total">@Model.Leaderboard.TotalEntries</p>
+            <p>Top @Math.Min(Model.Leaderboard.TotalEntries, 50) visible</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">⚡</div>
+            <h2>Top Score</h2>
+            <p style="font-family:'Rajdhani',sans-serif;font-size:2rem;color:var(--white)" id="leaderboard-topscore">@((Model.Leaderboard.TopScore ?? 0).ToString("N0"))</p>
+            <p id="leaderboard-status">@Model.Leaderboard.SourceStatus</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔄</div>
+            <h2>Last Refresh</h2>
+            <p style="font-family:'Rajdhani',sans-serif;font-size:2rem;color:var(--white)" id="leaderboard-refresh">@Model.Leaderboard.RefreshedAtUtc.ToLocalTime().ToString("HH:mm:ss")</p>
+            <p>Auto-refreshes every 15 seconds</p>
+        </div>
+    </div>
+
+    @if (Model.Leaderboard.HasData)
+    {
+        <div class="table-wrapper" id="leaderboard-table-shell">
+            <table class="leaderboard-table" id="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Score</th>
+                        <th>High Score</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                @foreach (var row in Model.Leaderboard.Entries)
+                {
+                    <tr>
+                        <td>
+                            <span class="rank-badge @(row.Rank == 1 ? "gold" : row.Rank == 2 ? "silver" : row.Rank == 3 ? "bronze" : "")">@row.Rank</span>
+                        </td>
+                        <td>@row.PlayerName</td>
+                        <td>@row.Score.ToString("N0")</td>
+                        <td>@row.HighScore.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="card" id="leaderboard-empty">
+            <h2>No Leaderboard Data Yet</h2>
+            <p>The leaderboard reads live from the emulator database. As soon as players are ranked, entries will appear here automatically.</p>
+        </div>
+    }
+</div>
+
+<script>
+    const leaderboardApiUrl = "@Model.ApiBaseUrl/api/leaderboards/current";
+
+    function escapeHtml(value) {
+        return value
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll("\"", "&quot;")
+            .replaceAll("'", "&#39;");
+    }
+
+    function formatNumber(value) {
+        return new Intl.NumberFormat("nl-NL").format(value ?? 0);
+    }
+
+    function updateLeaderboardView(data) {
+        document.getElementById("leaderboard-title").textContent = data.title;
+        document.getElementById("leaderboard-status").textContent = data.sourceStatus;
+        document.getElementById("leaderboard-total").textContent = formatNumber(data.totalEntries);
+        document.getElementById("leaderboard-topscore").textContent = formatNumber(data.topScore ?? 0);
+        document.getElementById("leaderboard-refresh").textContent = new Date(data.refreshedAtUtc).toLocaleTimeString("nl-NL");
+
+        const tableShell = document.getElementById("leaderboard-table-shell");
+        const tableBody = document.getElementById("leaderboard-body");
+        const emptyState = document.getElementById("leaderboard-empty");
+
+        if (data.hasData) {
+            if (tableShell) {
+                tableShell.hidden = false;
+            }
+
+            if (emptyState) {
+                emptyState.hidden = true;
+            }
+
+            if (tableBody) {
+                tableBody.innerHTML = data.entries.map(row => `
+                    <tr>
+                        <td>${formatNumber(row.rank)}</td>
+                        <td>${escapeHtml(row.playerName)}</td>
+                        <td>${formatNumber(row.score)}</td>
+                        <td>${formatNumber(row.highScore)}</td>
+                    </tr>`).join("");
+            }
+        } else {
+            if (tableShell) {
+                tableShell.hidden = true;
+            }
+
+            if (emptyState) {
+                emptyState.hidden = false;
+            }
+        }
+    }
+
+    async function refreshLeaderboard() {
+        try {
+            const response = await fetch(leaderboardApiUrl, { cache: "no-store" });
+            if (!response.ok) {
+                return;
+            }
+
+            const data = await response.json();
+            updateLeaderboardView(data);
+        } catch {
+        }
+    }
+
+    window.setInterval(refreshLeaderboard, 15000);
+</script>

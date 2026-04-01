@@ -22,6 +22,7 @@
     <None Remove="SQLite\Scripts\Migrations\3.sql" />
     <None Remove="SQLite\Scripts\Migrations\4.sql" />
     <None Remove="SQLite\Scripts\Migrations\5.sql" />
+    <None Remove="SQLite\Scripts\Migrations\6.sql" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +34,7 @@
     <EmbeddedResource Include="SQLite\Scripts\Migrations\3.sql" />
     <EmbeddedResource Include="SQLite\Scripts\Migrations\4.sql" />
     <EmbeddedResource Include="SQLite\Scripts\Migrations\5.sql" />
+    <EmbeddedResource Include="SQLite\Scripts\Migrations\6.sql" />
   </ItemGroup>
   
   <ItemGroup>
@@ -48,16 +50,18 @@
     </Reference>
   </ItemGroup>
 
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+  <ItemGroup Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
     <Content Include="Interop\win-x64\SQLite.Interop.dll">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Always</CopyToPublishDirectory>
       <TargetPath>SQLite.Interop.dll</TargetPath>
     </Content>
   </ItemGroup>
 
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+  <ItemGroup Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux'))">
     <Content Include="Interop\linux-x64\SQLite.Interop.dll">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Always</CopyToPublishDirectory>
       <TargetPath>SQLite.Interop.dll</TargetPath>
     </Content>
   </ItemGroup>

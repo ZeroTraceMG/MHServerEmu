@@ -1,0 +1,15 @@
+[Unit]
+Description=MHServerEmu
+After=network.target
+
+[Service]
+User=mhserver
+Group=mhserver
+WorkingDirectory=/opt/mhserveremu
+ExecStart=/opt/mhserveremu/MHServerEmu
+Restart=always
+RestartSec=5
+Environment=DOTNET_gcServer=1
+
+[Install]
+WantedBy=multi-user.target

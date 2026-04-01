@@ -109,6 +109,10 @@ namespace MHServerEmu.PlayerManagement.Auth
             if (statusCode != AuthStatusCode.Success)
                 return statusCode;
 
+            DBRealmProfile loginRealm = SeasonRealmManager.ResolveDefaultLoginRealm(account);
+            if (loginRealm != null)
+                Logger.Info($"TryCreateSession(): routing [{account}] to realm [{loginRealm}]");
+
             // Validate client downloader
             ClientDownloader downloaderEnum = ClientDownloader.None;
 
